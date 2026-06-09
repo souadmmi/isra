@@ -1,24 +1,21 @@
 /**
- * Mode menstrues (zustand).
- *
- * Quand il est actif, les jours concernés sont marqués « en pause » : ni
- * comptés ni manqués, la série est gelée et des messages bienveillants
- * remplacent le suivi. La gestion fine d'un cycle réel sort du périmètre ;
- * pour la démo, activer le mode marque les 5 derniers jours comme pause.
+ * Mode menstrues (zustand, persisté).
+ * Quand actif, les jours concernés sont « en pause » : ni comptés ni manqués,
+ * série gelée. Activer marque les 5 derniers jours comme pause (démo).
  */
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 
 import { dateKey } from '@/store/useHistoryStore';
+import { zustandStorage } from './storage';
 
 interface CycleState {
   active: boolean;
-  /** Jours marqués « en pause » (clés YYYY-MM-DD). */
   pauseDates: string[];
   toggle: (now?: Date) => void;
   isPause: (date: Date) => boolean;
 }
 
-/** Génère un bloc de `count` jours en pause finissant aujourd'hui. */
 function buildPauseBlock(now: Date, count: number): string[] {
   const dates: string[] = [];
   for (let i = 0; i < count; i++) {
@@ -29,14 +26,19 @@ function buildPauseBlock(now: Date, count: number): string[] {
   return dates;
 }
 
-export const useCycleStore = create<CycleState>((set, get) => ({
-  active: false,
-  pauseDates: [],
-  toggle: (now = new Date()) =>
-    set((s) =>
-      s.active
-        ? { active: false, pauseDates: [] }
-        : { active: true, pauseDates: buildPauseBlock(now, 5) },
-    ),
-  isPause: (date) => get().pauseDates.includes(dateKey(date)),
-}));
+export const useCycleStore = create<CycleState>()(
+  persist(
+    (set, get) => ({
+      active: false,
+      pauseDates: [],
+      toggle: (now = new Date()) =>
+        set((s) =>
+          s.active
+            ? { active: false, pauseDates: [] }
+            : { active: true, pauseDates: buildPauseBlock(now, 5) },
+        ),
+      isPause: (date) => get().pauseDates.includes(dateKey(date)),
+    }),
+    { name: 'blockappli-cycle', storage: zustandStorage, partialize: (s) => ({ active: s.active, pauseDates: s.pauseDates }) },
+  ),
+);

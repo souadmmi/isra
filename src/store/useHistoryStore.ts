@@ -3,11 +3,13 @@
  *
  * Chaque confirmation (« J'ai prié » / « J'ai terminé ma prière » / « J'ai déjà
  * prié ») enregistre : la prière, la date, l'heure de confirmation et le retard
- * vs l'adhan. La persistance AsyncStorage est branchée au Jalon 6.
+ * vs l'adhan. Persisté dans AsyncStorage.
  */
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 
 import type { PrayerKey } from '@/theme/prayers';
+import { zustandStorage } from './storage';
 
 export interface PrayerRecord {
   /** Date du jour au format YYYY-MM-DD (clé d'agrégation du tracker). */
@@ -56,7 +58,9 @@ export function dateKey(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-export const useHistoryStore = create<HistoryState>((set, get) => ({
+export const useHistoryStore = create<HistoryState>()(
+  persist(
+    (set, get) => ({
   records: [],
 
   recordPrayer: (prayer, adhanTime, at = new Date()) => {
@@ -76,4 +80,7 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
   seedDemo: () => set({ records: buildDemoRecords(new Date()) }),
 
   clear: () => set({ records: [] }),
-}));
+    }),
+    { name: 'blockappli-history', storage: zustandStorage, partialize: (s) => ({ records: s.records }) },
+  ),
+);

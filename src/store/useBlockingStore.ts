@@ -1,13 +1,15 @@
 /**
  * État réactif du blocage, lu par les écrans (blocage/focus/debug).
- * Il est piloté UNIQUEMENT par le MockBlockingService — les écrans ne le
- * mutent pas directement, ils appellent le service (qui fait foi).
+ * Piloté uniquement par le MockBlockingService. Seule la sélection d'apps est
+ * persistée (l'état actif/transitoire ne l'est pas).
  */
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 
 import { DEFAULT_BLOCKED_APPS } from '@/data/apps';
 import type { BlockableApp } from '@/services/blocking/BlockingService';
 import type { PrayerKey } from '@/theme/prayers';
+import { zustandStorage } from './storage';
 
 export interface BlockingState {
   active: boolean;
@@ -15,15 +17,23 @@ export interface BlockingState {
   durationMin: number;
   startedAt: number | null;
   blockedApps: BlockableApp[];
-  /** Nombre de reports « rappel dans 5 min » pour la prière en cours. */
   reportCount: number;
 }
 
-export const useBlockingStore = create<BlockingState>(() => ({
-  active: false,
-  prayer: null,
-  durationMin: 15,
-  startedAt: null,
-  blockedApps: DEFAULT_BLOCKED_APPS,
-  reportCount: 0,
-}));
+export const useBlockingStore = create<BlockingState>()(
+  persist(
+    (): BlockingState => ({
+      active: false,
+      prayer: null,
+      durationMin: 15,
+      startedAt: null,
+      blockedApps: DEFAULT_BLOCKED_APPS,
+      reportCount: 0,
+    }),
+    {
+      name: 'blockappli-blocking',
+      storage: zustandStorage,
+      partialize: (s) => ({ blockedApps: s.blockedApps }),
+    },
+  ),
+);

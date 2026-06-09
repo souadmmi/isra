@@ -2,11 +2,11 @@
  * Layout racine de l'application.
  *
  * Responsabilités :
- *  - charger les polices (Amiri + Outfit) et masquer le splash une fois prêt ;
- *  - initialiser la position de l'utilisateur ;
- *  - poser le fond thématisé + la StatusBar système (claire/sombre) ;
- *  - déclarer la pile de navigation : groupe d'onglets + écrans plein écran
- *    (blocage, focus), onboarding et paywall.
+ *  - charger les polices + réhydrater les stores persistés (AsyncStorage) ;
+ *  - rediriger vers l'onboarding tant qu'il n'est pas terminé ;
+ *  - initialiser la position + planifier les notifications de prière ;
+ *  - poser le fond thématisé + la StatusBar système ;
+ *  - déclarer la pile de navigation (onglets + écrans plein écran).
  */
 import { useFonts } from 'expo-font';
 import { router, Stack } from 'expo-router';
@@ -18,33 +18,55 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useBlockingWatcher } from '@/hooks/useBlockingWatcher';
+import { useHydrated } from '@/hooks/useHydrated';
+import { useNotificationScheduler } from '@/hooks/useNotificationScheduler';
 import { blockingService } from '@/services/blocking/blockingController';
 import { FontAssets } from '@/theme/fonts';
 import { useResolvedThemeName, useTheme } from '@/theme/useTheme';
+import { useBlockingStore } from '@/store/useBlockingStore';
+import { useCycleStore } from '@/store/useCycleStore';
+import { useHistoryStore } from '@/store/useHistoryStore';
 import { useLocationStore } from '@/store/useLocationStore';
+import { useMosqueStore } from '@/store/useMosqueStore';
+import { useOnboardingStore } from '@/store/useOnboardingStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
+import { useThemeStore } from '@/store/useThemeStore';
 
-// Garde le splash visible tant que les polices ne sont pas chargées.
 SplashScreen.preventAutoHideAsync();
+
+// Stores persistés à réhydrater avant de décider de la route initiale.
+const PERSISTED = [
+  useThemeStore,
+  useSettingsStore,
+  useMosqueStore,
+  useHistoryStore,
+  useCycleStore,
+  useBlockingStore,
+  useOnboardingStore,
+];
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts(FontAssets);
+  const hydrated = useHydrated(PERSISTED);
   const theme = useTheme();
   const themeName = useResolvedThemeName();
   const loadLocation = useLocationStore((s) => s.load);
   const coords = useLocationStore((s) => s.coords);
   const method = useSettingsStore((s) => s.calculationMethod);
+  const onboardingDone = useOnboardingStore((s) => s.completed);
 
-  // Charge la position dès le démarrage (repli Lyon si refus/émulateur).
+  const ready = fontsLoaded && hydrated;
+
   useEffect(() => {
     loadLocation();
   }, [loadLocation]);
 
+  // Une fois prêt : rediriger vers l'onboarding si besoin, puis masquer le splash.
   useEffect(() => {
-    if (fontsLoaded) {
-      SplashScreen.hideAsync();
-    }
-  }, [fontsLoaded]);
+    if (!ready) return;
+    if (!onboardingDone) router.replace('/onboarding');
+    SplashScreen.hideAsync();
+  }, [ready, onboardingDone]);
 
   // Le déclenchement du blocage (auto ou debug) ouvre l'écran plein écran.
   useEffect(() => {
@@ -54,10 +76,10 @@ export default function RootLayout() {
     return unsubscribe;
   }, []);
 
-  // Surveille l'arrivée de l'heure des prières pour déclencher le blocage.
   useBlockingWatcher(coords, method);
+  useNotificationScheduler(coords, method);
 
-  if (!fontsLoaded) {
+  if (!ready) {
     return null;
   }
 
@@ -81,7 +103,7 @@ export default function RootLayout() {
               options={{ presentation: 'fullScreenModal', gestureEnabled: false, animation: 'fade' }}
             />
             <Stack.Screen name="mosque-detail" options={{ animation: 'slide_from_right' }} />
-            <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="onboarding" options={{ gestureEnabled: false, animation: 'fade' }} />
             <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
             <Stack.Screen name="debug" options={{ presentation: 'modal' }} />
           </Stack>

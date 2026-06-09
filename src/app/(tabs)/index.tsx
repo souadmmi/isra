@@ -16,15 +16,14 @@ import type { StreakDayState, WeekStreak } from '@/components/home/StreakCard';
 import { usePrayerClock } from '@/hooks/usePrayerClock';
 import { formatTime } from '@/services/prayer/prayerTimes';
 import { buildWeek, type WeekDay } from '@/services/tracker/tracker';
+import { getMosque } from '@/data/mosques';
 import { BottomNavInset, Spacing } from '@/theme/layout';
 import { useTheme } from '@/theme/useTheme';
 import { useCycleStore } from '@/store/useCycleStore';
 import { dateKey, useHistoryStore } from '@/store/useHistoryStore';
 import { useLocationStore } from '@/store/useLocationStore';
+import { useMosqueStore } from '@/store/useMosqueStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
-
-/** Nom de la mosquée de référence (mocké jusqu'au Jalon 5). */
-const REFERENCE_MOSQUE = 'Mosquée de Lyon';
 
 /** Convertit un jour de semaine (tracker) en état de point pour la carte d'accueil. */
 function dotToState(dot: WeekDay['dot']): StreakDayState {
@@ -42,6 +41,8 @@ export default function HomeScreen() {
   const method = useSettingsStore((s) => s.calculationMethod);
   const records = useHistoryStore((s) => s.records);
   const pauseDates = useCycleStore((s) => s.pauseDates);
+  const referenceId = useMosqueStore((s) => s.referenceId);
+  const mosqueName = getMosque(referenceId)?.name ?? 'Ma mosquée';
 
   const clock = usePrayerClock(coords, method);
   const isPause = useCallback((d: Date) => pauseDates.includes(dateKey(d)), [pauseDates]);
@@ -59,7 +60,7 @@ export default function HomeScreen() {
       contentContainerStyle={{ paddingBottom: BottomNavInset + insets.bottom }}
       showsVerticalScrollIndicator={false}>
       {/* Hero plein cadre */}
-      <Hero clock={clock} mosqueName={REFERENCE_MOSQUE} />
+      <Hero clock={clock} mosqueName={mosqueName} />
 
       {/* Contenu */}
       <View style={{ paddingHorizontal: Spacing.xl, gap: Spacing.md, marginTop: -Spacing.xs }}>
