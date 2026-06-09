@@ -18,7 +18,9 @@ export type IconName =
   | 'clock'
   | 'search'
   | 'navigation'
-  | 'bell';
+  | 'bell'
+  | 'alert'
+  | 'trend';
 
 interface IconProps {
   name: IconName;
@@ -88,6 +90,19 @@ export function Icon({ name, size = 22, color = '#fff', strokeWidth = 2 }: IconP
         <>
           <Path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" {...stroke} />
           <Path d="M13.7 21a2 2 0 0 1-3.4 0" {...stroke} />
+        </>
+      )}
+      {name === 'alert' && (
+        <>
+          <Path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" {...stroke} />
+          <Line x1="12" y1="9" x2="12" y2="13" {...stroke} />
+          <Line x1="12" y1="17" x2="12.01" y2="17" {...stroke} />
+        </>
+      )}
+      {name === 'trend' && (
+        <>
+          <Polyline points="3 17 9 11 13 15 21 7" {...stroke} />
+          <Polyline points="14 7 21 7 21 14" {...stroke} />
         </>
       )}
     </Svg>

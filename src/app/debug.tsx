@@ -14,6 +14,7 @@ import { Radius, Spacing } from '@/theme/layout';
 import { PRAYER_LIST } from '@/theme/prayers';
 import { useTheme } from '@/theme/useTheme';
 import { useBlockingStore } from '@/store/useBlockingStore';
+import { useCycleStore } from '@/store/useCycleStore';
 import { useHistoryStore } from '@/store/useHistoryStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
 import { useThemeStore } from '@/store/useThemeStore';
@@ -24,6 +25,7 @@ export default function DebugScreen() {
   const durationMin = useSettingsStore((s) => s.blockingDurationMin);
   const recordCount = useHistoryStore((s) => s.records.length);
   const blockingActive = useBlockingStore((s) => s.active);
+  const cycleActive = useCycleStore((s) => s.active);
 
   const triggerPrayer = (key: (typeof PRAYER_LIST)[number]['key']) => {
     // Le subscriber du layout racine ouvre l'écran de blocage.
@@ -40,6 +42,7 @@ export default function DebugScreen() {
       strictMode: false,
     });
     useThemeStore.getState().setPreference('system');
+    useCycleStore.setState({ active: false, pauseDates: [] });
   };
 
   return (
@@ -113,7 +116,18 @@ export default function DebugScreen() {
           <Card>
             <Text variant="bodyStrong">Remplir le tracker (démo)</Text>
             <Text variant="caption" color="secondary">
-              Génère ~7 jours de prières (alimente le tracker · Jalon 4)
+              Génère ~7 jours de prières (alimente le tracker)
+            </Text>
+          </Card>
+        </Pressable>
+
+        <Pressable onPress={() => useCycleStore.getState().toggle()}>
+          <Card>
+            <Text variant="bodyStrong" color={cycleActive ? theme.menstrues : 'primary'}>
+              Mode menstrues : {cycleActive ? 'activé' : 'désactivé'}
+            </Text>
+            <Text variant="caption" color="secondary">
+              Marque les 5 derniers jours « en pause » dans le tracker
             </Text>
           </Card>
         </Pressable>

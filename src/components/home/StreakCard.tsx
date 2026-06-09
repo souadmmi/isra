@@ -10,7 +10,18 @@ import { Font } from '@/theme/fonts';
 import { Palette } from '@/theme/colors';
 import { Radius } from '@/theme/layout';
 import { useTheme } from '@/theme/useTheme';
-import type { StreakDay, WeekStreak } from '@/data/mockStreak';
+
+export type StreakDayState = 'success' | 'fail' | 'today' | 'future' | 'pause';
+
+export interface StreakDay {
+  label: string;
+  state: StreakDayState;
+}
+
+export interface WeekStreak {
+  days: StreakDay[];
+  streak: number;
+}
 
 const LINE_TOP = 6; // centre vertical de la zone des points
 

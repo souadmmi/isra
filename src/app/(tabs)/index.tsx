@@ -4,33 +4,54 @@
  * Hero d'ambiance de la prochaine prière + compte à rebours live, carte de
  * série hebdomadaire, et liste des 5 prières du jour avec leur état
  * (passée ✓ / en cours / à venir) + compteur « X sur 5 ».
- * Horaires réels via adhan-js ; la série est encore mockée (historique au Jalon 4).
+ * Horaires ET série branchés sur les données réelles (adhan-js + historique).
  */
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components';
 import { Hero, PrayerRow, StreakCard } from '@/components/home';
-import { buildMockWeek } from '@/data/mockStreak';
+import type { StreakDayState, WeekStreak } from '@/components/home/StreakCard';
 import { usePrayerClock } from '@/hooks/usePrayerClock';
 import { formatTime } from '@/services/prayer/prayerTimes';
+import { buildWeek, type WeekDay } from '@/services/tracker/tracker';
 import { BottomNavInset, Spacing } from '@/theme/layout';
 import { useTheme } from '@/theme/useTheme';
+import { useCycleStore } from '@/store/useCycleStore';
+import { dateKey, useHistoryStore } from '@/store/useHistoryStore';
 import { useLocationStore } from '@/store/useLocationStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
 
 /** Nom de la mosquée de référence (mocké jusqu'au Jalon 5). */
 const REFERENCE_MOSQUE = 'Mosquée de Lyon';
 
+/** Convertit un jour de semaine (tracker) en état de point pour la carte d'accueil. */
+function dotToState(dot: WeekDay['dot']): StreakDayState {
+  if (dot === 'full') return 'success';
+  if (dot === 'today') return 'today';
+  if (dot === 'future') return 'future';
+  if (dot === 'pause') return 'pause';
+  return 'fail';
+}
+
 export default function HomeScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const coords = useLocationStore((s) => s.coords);
   const method = useSettingsStore((s) => s.calculationMethod);
+  const records = useHistoryStore((s) => s.records);
+  const pauseDates = useCycleStore((s) => s.pauseDates);
 
   const clock = usePrayerClock(coords, method);
-  const week = useMemo(() => buildMockWeek(clock.now), [clock.now.toDateString()]);
+  const isPause = useCallback((d: Date) => pauseDates.includes(dateKey(d)), [pauseDates]);
+
+  // Série hebdomadaire réelle (historique).
+  const week: WeekStreak = useMemo(() => {
+    const w = buildWeek(records, coords, method, clock.now, isPause);
+    return { streak: w.streak, days: w.days.map((d) => ({ label: d.label, state: dotToState(d.dot) })) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [records, coords.latitude, coords.longitude, method, clock.now.toDateString(), isPause]);
 
   return (
     <ScrollView
