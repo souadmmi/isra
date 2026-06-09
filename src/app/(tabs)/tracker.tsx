@@ -9,7 +9,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Text } from '@/components';
+import { Card, FadeIn, Icon, Text } from '@/components';
 import {
   DayView,
   MenstruesBanner,
@@ -104,30 +104,50 @@ export default function TrackerScreen() {
 
       {cycleActive && <MenstruesBanner onToggle={() => toggleCycle(now)} />}
 
-      {period === 'day' && (
-        <DayView
-          detail={dayDetail}
-          weekDays={week.days}
-          selectedKey={dateKey(selectedDate)}
-          streak={week.streak}
-          highlightPrayer={highlightPrayer}
-          onSelectDay={onSelectDay}
-          tips={buildDayTips(dayDetail)}
-        />
-      )}
-      {period === 'week' && (
-        <WeekView week={week} pauseActive={cycleActive} tips={buildWeekTips(week)} onSelectCell={onSelectCell} />
-      )}
-      {period === 'month' && (
-        <MonthView
-          month={month}
-          pauseActive={cycleActive}
-          tips={buildMonthTips(month)}
-          onPrev={() => setMonthOffset((o) => o - 1)}
-          onNext={() => setMonthOffset((o) => Math.min(0, o + 1))}
-          onSelectDay={onSelectMonthDay}
-        />
+      {records.length === 0 ? (
+        <EmptyTracker />
+      ) : (
+        <FadeIn key={period}>
+          {period === 'day' ? (
+            <DayView
+              detail={dayDetail}
+              weekDays={week.days}
+              selectedKey={dateKey(selectedDate)}
+              streak={week.streak}
+              highlightPrayer={highlightPrayer}
+              onSelectDay={onSelectDay}
+              tips={buildDayTips(dayDetail)}
+            />
+          ) : period === 'week' ? (
+            <WeekView week={week} pauseActive={cycleActive} tips={buildWeekTips(week)} onSelectCell={onSelectCell} />
+          ) : (
+            <MonthView
+              month={month}
+              pauseActive={cycleActive}
+              tips={buildMonthTips(month)}
+              onPrev={() => setMonthOffset((o) => o - 1)}
+              onNext={() => setMonthOffset((o) => Math.min(0, o + 1))}
+              onSelectDay={onSelectMonthDay}
+            />
+          )}
+        </FadeIn>
       )}
     </ScrollView>
+  );
+}
+
+/** État vide : aucune prière encore enregistrée. */
+function EmptyTracker() {
+  const theme = useTheme();
+  return (
+    <Card style={{ alignItems: 'center', paddingVertical: 36, gap: 12, marginTop: 8 }}>
+      <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: theme.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name="tracker" size={26} color={theme.accent} />
+      </View>
+      <Text variant="heading">Aucun suivi pour l'instant</Text>
+      <Text variant="body" color="secondary" style={{ textAlign: 'center', maxWidth: 260, lineHeight: 21 }}>
+        Confirme ta première prière à l'heure de l'adhan et ton suivi commencera ici.
+      </Text>
+    </Card>
   );
 }

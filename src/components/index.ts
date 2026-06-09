@@ -2,6 +2,7 @@
 export { BottomNav } from './BottomNav';
 export { Button } from './Button';
 export { Card } from './Card';
+export { FadeIn } from './FadeIn';
 export { Icon, type IconName } from './Icon';
 export { Placeholder } from './Placeholder';
 export { PrayerIcon } from './PrayerIcon';

@@ -10,8 +10,8 @@ import { useCallback, useMemo } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Text } from '@/components';
-import { Hero, PrayerRow, StreakCard } from '@/components/home';
+import { FadeIn, Text } from '@/components';
+import { Hero, LocationBanner, PrayerRow, StreakCard } from '@/components/home';
 import type { StreakDayState, WeekStreak } from '@/components/home/StreakCard';
 import { usePrayerClock } from '@/hooks/usePrayerClock';
 import { formatTime } from '@/services/prayer/prayerTimes';
@@ -38,6 +38,8 @@ export default function HomeScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const coords = useLocationStore((s) => s.coords);
+  const locationReady = useLocationStore((s) => s.status === 'ready');
+  const isFallback = useLocationStore((s) => s.isFallback);
   const method = useSettingsStore((s) => s.calculationMethod);
   const records = useHistoryStore((s) => s.records);
   const pauseDates = useCycleStore((s) => s.pauseDates);
@@ -63,7 +65,8 @@ export default function HomeScreen() {
       <Hero clock={clock} mosqueName={mosqueName} />
 
       {/* Contenu */}
-      <View style={{ paddingHorizontal: Spacing.xl, gap: Spacing.md, marginTop: -Spacing.xs }}>
+      <FadeIn style={{ paddingHorizontal: Spacing.xl, gap: Spacing.md, marginTop: -Spacing.xs }}>
+        {locationReady && isFallback && <LocationBanner />}
         <StreakCard week={week} />
 
         {/* Entête de liste */}
@@ -86,7 +89,7 @@ export default function HomeScreen() {
         <Text variant="caption" color="tertiary" style={{ textAlign: 'center', marginTop: Spacing.sm }}>
           Lever du soleil : {formatTime(clock.day.sunrise)}
         </Text>
-      </View>
+      </FadeIn>
     </ScrollView>
   );
 }
