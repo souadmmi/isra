@@ -3,7 +3,7 @@
  * Utilise les onglets JS d'expo-router avec notre barre flottante personnalisée
  * (verre dépoli) en lieu et place de la tab bar native.
  */
-import { Tabs } from 'expo-router/js-tabs';
+import { Tabs } from 'expo-router';
 
 import { BottomNav } from '@/components/BottomNav';
 

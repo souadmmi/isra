@@ -6,7 +6,7 @@
 import { BlurView } from 'expo-blur';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { BottomTabBarProps } from 'expo-router/js-tabs';
+import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 
 import { Radius } from '@/theme/layout';
 import { useTheme } from '@/theme/useTheme';
