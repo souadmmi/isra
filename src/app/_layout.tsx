@@ -80,6 +80,7 @@ export default function RootLayout() {
               name="focus"
               options={{ presentation: 'fullScreenModal', gestureEnabled: false, animation: 'fade' }}
             />
+            <Stack.Screen name="mosque-detail" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
             <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
             <Stack.Screen name="debug" options={{ presentation: 'modal' }} />
