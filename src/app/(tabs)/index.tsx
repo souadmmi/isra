@@ -1,146 +1,80 @@
 /**
- * Accueil — Jalon 1.
+ * Accueil — Jalon 2.
  *
- * Affiche les horaires calculés « bruts » par adhan-js à partir de la position
- * (réelle ou repli Lyon) et de la méthode de calcul choisie. Le hero dynamique
- * complet (compte à rebours, ambiance, streak) arrive au Jalon 2.
+ * Hero d'ambiance de la prochaine prière + compte à rebours live, carte de
+ * série hebdomadaire, et liste des 5 prières du jour avec leur état
+ * (passée ✓ / en cours / à venir) + compteur « X sur 5 ».
+ * Horaires réels via adhan-js ; la série est encore mockée (historique au Jalon 4).
  */
 import { useMemo } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Card, PrayerIcon, Screen, Text } from '@/components';
-import {
-  computeDayTimes,
-  formatTime,
-  resolveCurrentAndNext,
-} from '@/services/prayer/prayerTimes';
-import { CALCULATION_METHODS } from '@/services/prayer/types';
-import { Radius, Spacing } from '@/theme/layout';
-import { PRAYERS } from '@/theme/prayers';
+import { Text } from '@/components';
+import { Hero, PrayerRow, StreakCard } from '@/components/home';
+import { buildMockWeek } from '@/data/mockStreak';
+import { usePrayerClock } from '@/hooks/usePrayerClock';
+import { formatTime } from '@/services/prayer/prayerTimes';
+import { BottomNavInset, Spacing } from '@/theme/layout';
 import { useTheme } from '@/theme/useTheme';
 import { useLocationStore } from '@/store/useLocationStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
 
+/** Nom de la mosquée de référence (mocké jusqu'au Jalon 5). */
+const REFERENCE_MOSQUE = 'Mosquée de Lyon';
+
 export default function HomeScreen() {
   const theme = useTheme();
-  const { coords, isFallback, status } = useLocationStore();
+  const insets = useSafeAreaInsets();
+  const coords = useLocationStore((s) => s.coords);
   const method = useSettingsStore((s) => s.calculationMethod);
 
-  // Recalcule les horaires quand la position, la méthode ou le statut change.
-  const { day, schedule } = useMemo(() => {
-    const day = computeDayTimes(coords, new Date(), method);
-    const schedule = resolveCurrentAndNext(coords, new Date(), method);
-    return { day, schedule };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coords.latitude, coords.longitude, method, status]);
-
-  const methodLabel =
-    CALCULATION_METHODS.find((m) => m.id === method)?.label ?? method;
+  const clock = usePrayerClock(coords, method);
+  const week = useMemo(() => buildMockWeek(clock.now), [clock.now.toDateString()]);
 
   return (
-    <Screen withBottomNav>
-      <View style={{ gap: Spacing.lg, paddingTop: Spacing.lg }}>
-        <View>
-          <Text variant="title">BlockAppli</Text>
-          <Text variant="caption" color="secondary" style={{ marginTop: 2 }}>
-            Horaires du jour · calcul local (Jalon 1)
+    <ScrollView
+      style={{ flex: 1, backgroundColor: theme.background }}
+      contentContainerStyle={{ paddingBottom: BottomNavInset + insets.bottom }}
+      showsVerticalScrollIndicator={false}>
+      {/* Hero plein cadre */}
+      <Hero clock={clock} mosqueName={REFERENCE_MOSQUE} />
+
+      {/* Contenu */}
+      <View style={{ paddingHorizontal: Spacing.xl, gap: Spacing.md, marginTop: -Spacing.xs }}>
+        <StreakCard week={week} />
+
+        {/* Entête de liste */}
+        <View style={styles.header}>
+          <Text variant="label" color="tertiary">
+            Aujourd'hui
+          </Text>
+          <Text variant="caption" color="secondary">
+            <Text variant="bodyStrong">{clock.passedCount}</Text> sur 5
           </Text>
         </View>
 
-        {/* Bandeau d'info : position + méthode */}
-        <Card>
-          <Text variant="label" color="tertiary">
-            Position
-          </Text>
-          <Text variant="bodyStrong" style={{ marginTop: 4 }}>
-            {isFallback ? 'Lyon (repli)' : 'Position GPS'}
-          </Text>
-          <Text variant="caption" color="secondary" style={{ marginTop: 2 }}>
-            {coords.latitude.toFixed(4)}, {coords.longitude.toFixed(4)}
-          </Text>
-          <View style={{ height: 1, backgroundColor: theme.separator, marginVertical: Spacing.md }} />
-          <Text variant="label" color="tertiary">
-            Méthode de calcul
-          </Text>
-          <Text variant="bodyStrong" style={{ marginTop: 4 }}>
-            {methodLabel}
-          </Text>
-        </Card>
+        {/* Liste des prières */}
+        <View>
+          {clock.items.map((item) => (
+            <PrayerRow key={item.key} prayer={item.key} time={item.time} state={item.state} />
+          ))}
+        </View>
 
-        {/* Prochaine prière */}
-        <Card strong>
-          <Text variant="label" color="accent">
-            Prochaine prière
-          </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginTop: Spacing.sm }}>
-            <PrayerIcon prayer={schedule.next.key} size={40} radius={12} />
-            <View style={{ flex: 1 }}>
-              <Text variant="heading">
-                {PRAYERS[schedule.next.key].name}
-                {schedule.next.tomorrow ? ' (demain)' : ''}
-              </Text>
-              <Text variant="arabicLight" color="secondary">
-                {PRAYERS[schedule.next.key].arabic}
-              </Text>
-            </View>
-            <Text variant="title" color="accent">
-              {formatTime(schedule.next.time)}
-            </Text>
-          </View>
-          {schedule.current && (
-            <Text variant="caption" color="secondary" style={{ marginTop: Spacing.sm }}>
-              En cours : {PRAYERS[schedule.current.key].name} (
-              {formatTime(schedule.current.time)})
-            </Text>
-          )}
-        </Card>
-
-        {/* Liste brute des 5 prières */}
-        <Text variant="label" color="tertiary" style={{ marginTop: Spacing.xs, marginLeft: 4 }}>
-          Aujourd'hui
-        </Text>
-        <Card padded={false}>
-          {day.ordered.map((item, i) => {
-            const meta = PRAYERS[item.key];
-            const isCurrent = schedule.current?.key === item.key;
-            return (
-              <View
-                key={item.key}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: Spacing.md,
-                  paddingVertical: Spacing.md,
-                  paddingHorizontal: Spacing.lg,
-                  borderTopWidth: i === 0 ? 0 : 1,
-                  borderTopColor: theme.separator,
-                  backgroundColor: isCurrent ? theme.accentSoft : 'transparent',
-                  borderRadius: isCurrent ? Radius.md : 0,
-                }}>
-                <PrayerIcon prayer={item.key} />
-                <View style={{ flex: 1 }}>
-                  <Text variant="bodyStrong">
-                    {meta.name}{' '}
-                    <Text variant="arabicLight" color="secondary">
-                      {meta.arabic}
-                    </Text>
-                  </Text>
-                  <Text variant="caption" color="tertiary">
-                    {meta.meaning}
-                  </Text>
-                </View>
-                <Text variant="bodyStrong" color={isCurrent ? 'accent' : 'secondary'}>
-                  {formatTime(item.time)}
-                </Text>
-              </View>
-            );
-          })}
-        </Card>
-
-        <Text variant="caption" color="tertiary" style={{ textAlign: 'center' }}>
-          Lever du soleil : {formatTime(day.sunrise)}
+        <Text variant="caption" color="tertiary" style={{ textAlign: 'center', marginTop: Spacing.sm }}>
+          Lever du soleil : {formatTime(clock.day.sunrise)}
         </Text>
       </View>
-    </Screen>
+    </ScrollView>
   );
 }
+
+const styles = {
+  header: {
+    flexDirection: 'row' as const,
+    justifyContent: 'space-between' as const,
+    alignItems: 'center' as const,
+    paddingHorizontal: 4,
+    marginTop: Spacing.xs,
+  },
+};
