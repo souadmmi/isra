@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Card, Icon, Text, type IconName } from '@/components';
 import { getMosque } from '@/data/mosques';
+import { NOTIFICATIONS_AVAILABLE } from '@/services/notifications/notifications';
 import { CALCULATION_METHODS } from '@/services/prayer/types';
 import { BottomNavInset, Radius, Spacing } from '@/theme/layout';
 import { Palette } from '@/theme/colors';
@@ -222,6 +223,11 @@ export default function SettingsScreen() {
         <SelectRow icon="bell" title="Type d'adhan" value={settings.adhanType} options={ADHAN_TYPES} format={(v) => v} onSelect={settings.setAdhanType} />
         <SelectRow icon="bell" title="Rappel avant prière" value={settings.reminderBeforeMin} options={REMINDER_OPTIONS} format={(v) => (v === 0 ? 'Aucun' : `${v} min`)} onSelect={settings.setReminderBeforeMin} />
       </Group>
+      {!NOTIFICATIONS_AVAILABLE && (
+        <Text variant="caption" color="tertiary" style={{ marginTop: -Spacing.md, marginLeft: 4 }}>
+          Les notifications nécessitent un build natif (indisponibles dans Expo Go).
+        </Text>
+      )}
 
       {/* Personnel */}
       <Group title="Personnel">
