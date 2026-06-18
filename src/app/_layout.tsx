@@ -1,6 +1,11 @@
 /**
  * Layout racine de l'application.
  *
+ * 
+ * 
+ * 
+ * 
+ * 
  * Responsabilités :
  *  - charger les polices + réhydrater les stores persistés (AsyncStorage) ;
  *  - rediriger vers l'onboarding tant qu'il n'est pas terminé ;
@@ -21,8 +26,6 @@ import { useBlockingWatcher } from '@/hooks/useBlockingWatcher';
 import { useHydrated } from '@/hooks/useHydrated';
 import { useNotificationScheduler } from '@/hooks/useNotificationScheduler';
 import { blockingService } from '@/services/blocking/blockingController';
-import { FontAssets } from '@/theme/fonts';
-import { useResolvedThemeName, useTheme } from '@/theme/useTheme';
 import { useBlockingStore } from '@/store/useBlockingStore';
 import { useCycleStore } from '@/store/useCycleStore';
 import { useHistoryStore } from '@/store/useHistoryStore';
@@ -31,6 +34,8 @@ import { useMosqueStore } from '@/store/useMosqueStore';
 import { useOnboardingStore } from '@/store/useOnboardingStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
 import { useThemeStore } from '@/store/useThemeStore';
+import { FontAssets } from '@/theme/fonts';
+import { useResolvedThemeName, useTheme } from '@/theme/useTheme';
 
 SplashScreen.preventAutoHideAsync();
 
